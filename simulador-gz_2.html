@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador GZ · Comisiones Zonas 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#231f20;
+    --paper:#e7e4df;
+    --card:#fdfcfb;
+    --paper-2:#d3cec4;
+    --plum:#412c5e;
+    --plum-2:#54317d;
+    --gold:#fedd3c;
+    --gold-soft:#fef6d0;
+    --sage:#3d7534;
+    --sage-soft:#e6f4dc;
+    --muted:#646569;
+    --line:#c9c3b6;
+    --danger:#8F2B39;
+    --danger-soft:#fbe6e8;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(254,221,60,.16), transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:600px;margin:0 auto;padding:28px 18px 60px;}
+
+  header{margin-bottom:26px;}
+  .eyebrow{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+    background:var(--gold-soft);padding:4px 10px;border-radius:999px;margin-bottom:14px;
+    font-weight:500;
+  }
+  h1{
+    font-family:'Fraunces', Georgia, serif;font-weight:600;
+    font-size:clamp(28px,6vw,38px);line-height:1.08;margin:0 0 10px;
+    letter-spacing:-.01em;
+  }
+  .lede{margin:0;color:var(--muted);font-size:15px;max-width:46ch;}
+
+  /* selector */
+  .selector{
+    display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px;
+    background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;
+  }
+  .field-group{flex:1;min-width:210px;}
+  .field-group.full{flex-basis:100%;}
+  .zona-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .zona-row input[type=number]{
+    width:120px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+    font-family:'IBM Plex Mono',monospace;font-size:14px;background:var(--paper-2);color:var(--ink);
+  }
+  .zona-hint{font-size:12.5px;color:var(--muted);}
+  .zona-hint.found{color:var(--sage);font-weight:600;}
+  .zona-hint.notfound{color:var(--danger);}
+  .field-group > label{
+    display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:8px;font-weight:600;
+  }
+  .pills{display:flex;gap:6px;flex-wrap:wrap;}
+  .pills button{
+    font-family:'IBM Plex Sans',sans-serif;font-size:13.5px;font-weight:500;
+    padding:7px 13px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);cursor:pointer;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .pills button:hover{border-color:var(--plum);}
+  .pills button.active{background:var(--plum);border-color:var(--plum);color:var(--card);}
+  .pills button:focus-visible, select:focus-visible, input:focus-visible, .btn:focus-visible{
+    outline:2px solid var(--plum);outline-offset:2px;
+  }
+  .receipt :focus-visible{
+    outline-color:var(--gold);
+  }
+  select#nivel{
+    width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);font-size:14px;font-family:'IBM Plex Mono',monospace;
+  }
+
+  /* section cards */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-left:4px solid var(--muted);
+    border-radius:var(--radius);padding:18px 18px 16px;margin-bottom:16px;
+    transition:border-left-color .25s ease;
+  }
+  .card.pay{border-left-color:var(--sage);}
+  .card.capped{border-left-color:var(--gold);}
+  .card-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;}
+  .num{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);
+    letter-spacing:.05em;
+  }
+  .card-head h2{
+    font-family:'Fraunces',serif;font-size:19px;font-weight:600;margin:0;flex:1;
+  }
+  .badge{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:999px;
+    background:var(--paper-2);color:var(--muted);white-space:nowrap;
+  }
+  .badge.pay{background:var(--sage-soft);color:var(--sage);}
+  .badge.capped{background:var(--gold-soft);color:var(--ink);}
+  .badge.no{background:var(--danger-soft);color:var(--danger);}
+
+  .row{
+    display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;
+  }
+  .row label{
+    font-size:13.5px;color:var(--ink);flex:0 0 auto;min-width:150px;
+  }
+  .row input[type=number]{
+    flex:1;min-width:100px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+    font-family:'IBM Plex Mono',monospace;font-size:14px;background:var(--paper-2);color:var(--ink);
+  }
+  .row .unit{font-size:12.5px;color:var(--muted);white-space:nowrap;}
+
+  .slider-row{display:flex;align-items:center;gap:12px;}
+  .slider-row label{min-width:150px;}
+  input[type=range]{
+    flex:1;height:4px;border-radius:2px;background:var(--line);
+    -webkit-appearance:none;appearance:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--plum);cursor:pointer;border:2px solid var(--card);
+    box-shadow:0 0 0 1px var(--plum);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--plum);cursor:pointer;border:2px solid var(--card);
+  }
+  .slider-row output{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14.5px;color:var(--plum);
+    min-width:52px;text-align:right;
+  }
+
+  .tag-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
+    background:var(--paper-2);padding:3px 8px;border-radius:6px;
+  }
+
+  .result-row{
+    display:flex;justify-content:space-between;gap:12px;border-top:1px dashed var(--line);
+    padding-top:12px;margin-top:4px;flex-wrap:wrap;
+  }
+  .result-row > div{display:flex;flex-direction:column;gap:2px;}
+  .r-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+  .r-value{font-family:'IBM Plex Mono',monospace;font-size:15.5px;font-weight:600;}
+  .r-value.money{font-family:'Fraunces',serif;font-size:21px;font-weight:600;color:var(--plum);}
+
+  /* receipt */
+  .receipt{
+    position:relative;background:var(--ink);color:var(--paper);border-radius:var(--radius);
+    padding:24px 20px 18px;margin-top:26px;
+  }
+  .receipt::before{
+    content:"";position:absolute;top:-1px;left:0;right:0;height:12px;
+    background-image:radial-gradient(circle at 6px 6px, transparent 5px, var(--paper) 5.5px);
+    background-size:12px 12px;background-repeat:repeat-x;background-position:0 -6px;
+  }
+  .receipt-line{
+    display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;
+    font-size:13.5px;padding:6px 0;color:#c9c8c6;
+  }
+  .receipt-total{
+    display:flex;justify-content:space-between;align-items:baseline;
+    border-top:1px dashed rgba(247,247,245,.18);margin-top:8px;padding-top:12px;
+  }
+  .receipt-total span:first-child{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--gold-soft);
+  }
+  .receipt-total span:last-child{
+    font-family:'Fraunces',serif;font-size:32px;font-weight:700;color:var(--paper);
+  }
+  .receipt-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .btn{
+    font-family:'IBM Plex Sans',sans-serif;font-size:13.5px;font-weight:600;
+    padding:10px 16px;border-radius:9px;border:none;cursor:pointer;
+    transition:opacity .15s ease, transform .1s ease;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn.primary{background:var(--gold);color:var(--ink);border:1.5px solid var(--ink);}
+  .btn.ghost{background:transparent;color:var(--paper);border:1px solid rgba(247,247,245,.28);}
+  .btn:hover{opacity:.9;}
+  .fine{font-size:11.5px;color:#a8a6a3;margin:14px 0 0;}
+
+  /* modal */
+  .modal{
+    position:fixed;inset:0;background:rgba(35,31,32,.55);display:flex;
+    align-items:center;justify-content:center;padding:20px;z-index:10;
+  }
+  .modal[hidden]{display:none;}
+  .modal-card{
+    background:var(--card);border-radius:var(--radius);padding:24px 22px;max-width:440px;
+    max-height:80vh;overflow:auto;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.25);
+  }
+  .modal-card h3{font-family:'Fraunces',serif;margin:0 0 12px;font-size:20px;}
+  .modal-card ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink);}
+  .modal-card li{margin-bottom:9px;}
+  .modal-close{
+    position:absolute;top:12px;right:14px;background:none;border:none;font-size:20px;
+    cursor:pointer;color:var(--muted);line-height:1;
+  }
+
+  footer{text-align:center;margin-top:30px;}
+  footer p{font-size:11.5px;color:var(--muted);margin:0;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="eyebrow">Simulador · GZ Zonas 2026</span>
+    <h1>Cuánto vas a ganar esta campaña</h1>
+    <p class="lede">Ingresa el objetivo de tu zona y mueve el cumplimiento para ver la comisión estimada, variable por variable.</p>
+  </header>
+
+  <section class="selector">
+    <div class="field-group full">
+      <label for="zonaInput">Zona</label>
+      <div class="zona-row">
+        <input type="number" id="zonaInput" placeholder="Ej. 210" min="0" step="1">
+        <span class="zona-hint" id="zonaHint">Ingresa tu número de zona para autocompletar el segmento</span>
+      </div>
+    </div>
+    <div class="field-group">
+      <label>Segmento</label>
+      <div class="pills" id="segPills">
+        <button data-seg="Sur">Sur</button>
+        <button data-seg="Sierra">Sierra</button>
+        <button data-seg="Norte">Norte</button>
+        <button data-seg="Lima" class="active">Lima</button>
+        <button data-seg="Selva">Selva</button>
+      </div>
+    </div>
+    <div class="field-group">
+      <label for="nivel">Nivel</label>
+      <select id="nivel">
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8" selected>8</option>
+        <option value="9">9</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- 01 INCORPORACIÓN -->
+  <section class="card" id="cardIncorp">
+    <div class="card-head">
+      <span class="num">01</span>
+      <h2>Incorporación</h2>
+      <span class="badge" id="badgeIncorp">—</span>
+    </div>
+    <div class="row">
+      <label for="objIncorp">Objetivo de campaña</label>
+      <input type="number" id="objIncorp" value="60" min="0" step="1">
+      <span class="unit">incorporaciones</span>
+    </div>
+    <div class="row slider-row">
+      <label for="pctIncorp">Cumplimiento</label>
+      <input type="range" id="pctIncorp" min="0" max="125" value="100" step="1">
+      <output id="pctIncorpOut">100%</output>
+    </div>
+    <div class="result-row">
+      <div><span class="r-label">Nominal necesario</span><span class="r-value" id="nomIncorp">— incorporaciones</span></div>
+      <div><span class="r-label">Comisión</span><span class="r-value money" id="comIncorp">S/ 0.00</span></div>
+    </div>
+  </section>
+
+  <!-- 02 PEDIDOS TOTALES -->
+  <section class="card" id="cardPed">
+    <div class="card-head">
+      <span class="num">02</span>
+      <h2>Pedidos Totales</h2>
+      <span class="badge" id="badgePed">—</span>
+    </div>
+    <div class="row">
+      <label for="objPed">Objetivo de campaña</label>
+      <input type="number" id="objPed" value="650" min="0" step="1">
+      <span class="unit">pedidos</span>
+    </div>
+    <div class="row slider-row">
+      <label for="pctPed">Cumplimiento</label>
+      <input type="range" id="pctPed" min="0" max="125" value="100" step="1">
+      <output id="pctPedOut">100%</output>
+    </div>
+    <div class="row">
+      <label for="ventaLinea">Venta línea (campaña anterior)</label>
+      <input type="number" id="ventaLinea" value="120000" min="0" step="100">
+      <span class="unit">S/</span>
+    </div>
+    <div class="result-row">
+      <div><span class="r-label">Nominal necesario</span><span class="r-value" id="nomPed">— pedidos</span></div>
+      <div><span class="r-label">Comisión</span><span class="r-value money" id="comPed">S/ 0.00</span></div>
+    </div>
+  </section>
+
+  <!-- 03 CAPITALIZACIÓN -->
+  <section class="card" id="cardCapi">
+    <div class="card-head">
+      <span class="num">03</span>
+      <h2>Capitalización</h2>
+      <span class="badge" id="badgeCapi">—</span>
+    </div>
+    <div class="row">
+      <label for="capi">N° de Capi</label>
+      <input type="number" id="capi" value="10" min="0" step="1">
+    </div>
+    <div class="tag-row">
+      <span class="tag" id="tagRango">Rango: —</span>
+      <span class="tag" id="tagPct">Usa % de Pedidos Totales: 100%</span>
+    </div>
+    <div class="result-row">
+      <div><span class="r-label">Requisito</span><span class="r-value" id="reqCapi">Mín. 6</span></div>
+      <div><span class="r-label">Comisión (monto fijo)</span><span class="r-value money" id="comCapi">S/ 0.00</span></div>
+    </div>
+  </section>
+
+  <!-- RECEIPT -->
+  <section class="receipt" id="receipt">
+    <div class="receipt-line"><span>Incorporación</span><span id="rIncorp">S/ 0.00</span></div>
+    <div class="receipt-line"><span>Pedidos Totales</span><span id="rPed">S/ 0.00</span></div>
+    <div class="receipt-line"><span>Capitalización</span><span id="rCapi">S/ 0.00</span></div>
+    <div class="receipt-total"><span>Total estimado</span><span id="rTotal">S/ 0.00</span></div>
+    <div class="receipt-actions">
+      <button class="btn primary" id="copyBtn">Copiar resumen</button>
+      <button class="btn ghost" id="rulesBtn">Ver reglas y supuestos</button>
+    </div>
+    <p class="fine">Cobranza 21 días se monitorea como indicador de gestión, pero no genera comisión.</p>
+  </section>
+
+  <footer>
+    <p>Azzorti · Livva — Herramienta interna de simulación GZ · Montos referenciales, se rigen por el plan oficial vigente.</p>
+  </footer>
+</div>
+
+<div class="modal" id="rulesModal" hidden>
+  <div class="modal-card">
+    <button class="modal-close" id="closeRules" aria-label="Cerrar">×</button>
+    <h3>Reglas y supuestos</h3>
+    <ul>
+      <li><strong>Incorporación</strong> paga desde 95% de cumplimiento. El pago se topea en 125% (no sigue subiendo después de ese punto).</li>
+      <li><strong>Pedidos Totales</strong> paga desde 94.5% de cumplimiento hasta 125%.</li>
+      <li>La comisión de Pedidos Totales se calcula como tarifa % × <strong>Venta Línea</strong> de la campaña anterior (no sobre el nominal de pedidos).</li>
+      <li><strong>Capitalización</strong> exige un mínimo de 6 Capi para pagar. Es un <strong>monto fijo</strong> según tabla (no un %), y su columna de pago depende del % de Pedidos Totales.</li>
+      <li><strong>Cobranza 21 días</strong> es solo indicador de gestión — no genera comisión.</li>
+      <li>Tarifas y umbrales según el plan de comisiones vigente por segmento y nivel.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---- Tablas de tarifas (idénticas al plan oficial) ----
+  const INCORP = {
+    // [>115%, 105.01-115%, 100-105%, 95-99.99%]
+    Sur:    {b:40, c:35, d:30, e:15},
+    Sierra: {b:40, c:35, d:30, e:15},
+    Norte:  {b:35, c:30, d:25, e:15},
+    Lima:   {b:45, c:40, d:35, e:30},
+    Selva:  {b:35, c:30, d:25, e:15},
+  };
+
+  const PED = { // key seg -> nivel -> {i:'>105%', j:'100-105%', k:'94.5-99.9%'}
+    Sur:    {9:{i:.016,j:.013,k:.01}, 8:{i:.015,j:.0125,k:.01}, 7:{i:.014,j:.011,k:.009}, 6:{i:.0125,j:.01,k:.008}, 5:{i:.0115,j:.009,k:.007}, 4:{i:.01,j:.008,k:.006}, 3:{i:.008,j:.007,k:.005}},
+    Sierra: {9:{i:.016,j:.013,k:.01}, 8:{i:.015,j:.0125,k:.01}, 7:{i:.014,j:.011,k:.009}, 6:{i:.0125,j:.01,k:.008}, 5:{i:.0115,j:.009,k:.007}, 4:{i:.01,j:.008,k:.006}, 3:{i:.008,j:.007,k:.005}},
+    Norte:  {9:{i:.017,j:.0135,k:.01}, 8:{i:.0155,j:.0125,k:.01}, 7:{i:.0145,j:.0115,k:.009}, 6:{i:.013,j:.01,k:.008}, 5:{i:.012,j:.009,k:.007}, 4:{i:.009,j:.007,k:.006}, 3:{i:.008,j:.0065,k:.005}},
+    Lima:   {9:{i:.0155,j:.013,k:.01}, 8:{i:.015,j:.0125,k:.01}, 7:{i:.014,j:.0115,k:.009}, 6:{i:.0125,j:.01,k:.0075}, 5:{i:.011,j:.0085,k:.006}, 4:{i:.01,j:.0075,k:.005}, 3:{i:.009,j:.007,k:.005}},
+    Selva:  {9:{i:.017,j:.0135,k:.01}, 8:{i:.0155,j:.0125,k:.01}, 7:{i:.0145,j:.0115,k:.009}, 6:{i:.013,j:.01,k:.008}, 5:{i:.012,j:.009,k:.007}, 4:{i:.009,j:.007,k:.006}, 3:{i:.008,j:.0065,k:.005}},
+  };
+
+  // CAPI[seg][grupo][rango] = [q(<=95%), r(95.01-100%), s(100.01-105%), t(>105%)]
+  const CAPI = {
+    Sur:    { '89':{'16+':[1050,1350,1550,1800],'10-15':[750,1000,1150,1350],'6-9':[550,650,800,950]},
+              '567':{'16+':[950,1200,1400,1600],'10-15':[650,850,1000,1200],'6-9':[450,550,700,850]},
+              '34':{'16+':[850,1100,1300,1500],'10-15':[550,750,900,1050],'6-9':[350,450,550,700]} },
+    Sierra: { '89':{'16+':[1050,1350,1550,1800],'10-15':[750,1000,1150,1350],'6-9':[550,650,800,950]},
+              '567':{'16+':[950,1200,1400,1600],'10-15':[650,850,1000,1200],'6-9':[450,550,700,850]},
+              '34':{'16+':[850,1100,1300,1500],'10-15':[550,750,900,1050],'6-9':[350,450,550,700]} },
+    Norte:  { '89':{'16+':[1100,1400,1600,1850],'10-15':[800,1050,1200,1400],'6-9':[600,700,850,1000]},
+              '567':{'16+':[1000,1250,1450,1650],'10-15':[700,900,1050,1200],'6-9':[500,600,750,900]},
+              '34':{'16+':[900,1150,1350,1550],'10-15':[600,800,950,1100],'6-9':[400,500,600,750]} },
+    Lima:   { '89':{'16+':[1000,1300,1500,1750],'10-15':[700,950,1100,1300],'6-9':[500,600,750,900]},
+              '567':{'16+':[900,1150,1350,1550],'10-15':[600,800,950,1150],'6-9':[400,500,650,800]},
+              '34':{'16+':[800,1050,1250,1450],'10-15':[500,700,850,1000],'6-9':[300,400,500,650]} },
+    Selva:  { '89':{'16+':[1100,1400,1600,1850],'10-15':[800,1050,1200,1400],'6-9':[600,700,850,1000]},
+              '567':{'16+':[1000,1250,1450,1650],'10-15':[700,900,1050,1200],'6-9':[500,600,750,900]},
+              '34':{'16+':[900,1150,1350,1550],'10-15':[600,800,950,1100],'6-9':[400,500,600,750]} },
+  };
+
+  const ZONA_SEG = {4:'Lima',5:'Lima',9:'Lima',10:'Lima',11:'Lima',13:'Lima',14:'Lima',15:'Lima',25:'Lima',27:'Lima',28:'Lima',31:'Lima',42:'Lima',44:'Lima',148:'Sierra',210:'Norte',211:'Norte',212:'Norte',222:'Sierra',235:'Norte',238:'Norte',300:'Norte',1:'Lima',2:'Lima',3:'Lima',6:'Lima',7:'Lima',8:'Lima',16:'Lima',17:'Lima',18:'Lima',23:'Lima',61:'Lima',62:'Lima',109:'Sierra',110:'Sierra',144:'Sierra',145:'Sierra',201:'Norte',203:'Norte',205:'Norte',220:'Norte',221:'Norte',239:'Selva',244:'Selva',101:'Sur',102:'Sur',103:'Sur',104:'Sur',105:'Sur',106:'Sur',107:'Sur',108:'Sur',111:'Sur',112:'Sur',113:'Sierra',114:'Sierra',130:'Selva',131:'Sierra',132:'Sur',140:'Sur',141:'Sur',142:'Sierra',143:'Sierra',149:'Sierra',151:'Sur',208:'Sierra',209:'Sierra',206:'Norte',207:'Norte',213:'Norte',214:'Norte',215:'Norte',216:'Norte',217:'Norte',218:'Norte',219:'Norte',223:'Norte',224:'Norte',225:'Norte',226:'Norte',231:'Selva',232:'Selva',236:'Norte',237:'Norte',240:'Norte',241:'Norte',242:'Norte',20:'Lima',21:'Lima',22:'Lima',29:'Lima',33:'Lima',34:'Lima',35:'Lima',36:'Lima',37:'Lima',38:'Lima',41:'Lima',43:'Lima',227:'Selva',228:'Selva',229:'Selva',230:'Selva',233:'Selva',234:'Selva',243:'Selva',245:'Selva',246:'Selva',247:'Selva',250:'Selva',251:'Selva',252:'Selva'};
+
+  const state = { seg:'Lima', nivel:8 };
+  const $ = id => document.getElementById(id);
+  const money = n => 'S/ ' + n.toLocaleString('es-PE', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const grupoNivel = n => n<=4 ? '34' : (n<=7 ? '567' : '89');
+  const rangoCapi = c => c<=9 ? '6-9' : (c<=15 ? '10-15' : '16+');
+
+  function calcIncorp(seg, objetivo, pct){
+    const t = INCORP[seg];
+    const nominal = Math.ceil(objetivo * pct);
+    if (pct < .95) return {nominal, comision:0, estado:'no'};
+    if (pct >= 1.25){
+      const nominalTope = Math.ceil(objetivo * 1.25);
+      return {nominal:nominalTope, comision:nominalTope * t.b, estado:'capped'};
+    }
+    let tarifa;
+    if (pct <= .9999) tarifa = t.e;
+    else if (pct <= 1.05) tarifa = t.d;
+    else if (pct <= 1.15) tarifa = t.c;
+    else tarifa = t.b;
+    return {nominal, comision:nominal*tarifa, estado:'pay'};
+  }
+
+  function calcPed(seg, nivel, objetivo, pct, ventaLinea){
+    const t = PED[seg][nivel];
+    const nominal = Math.ceil(objetivo * pct);
+    if (pct < .945) return {nominal, comision:0, estado:'no'};
+    let tarifa;
+    if (pct <= .9999) tarifa = t.k;
+    else if (pct <= 1.05) tarifa = t.j;
+    else tarifa = t.i;
+    return {nominal, comision:tarifa*ventaLinea, estado: pct>1.05?'capped':'pay', tarifa};
+  }
+
+  function calcCapi(seg, nivel, capi, pctTotales){
+    const grupo = grupoNivel(nivel);
+    const rango = rangoCapi(capi);
+    if (capi < 6) return {comision:0, grupo, rango, estado:'no'};
+    const arr = CAPI[seg][grupo][rango];
+    let idx;
+    if (pctTotales <= .95) idx = 0;
+    else if (pctTotales <= 1.00) idx = 1;
+    else if (pctTotales <= 1.05) idx = 2;
+    else idx = 3;
+    return {comision:arr[idx], grupo, rango, estado:'pay'};
+  }
+
+  function setBadge(el, estado, labels){
+    el.classList.remove('pay','capped','no');
+    if (estado==='pay'){ el.classList.add('pay'); el.textContent = labels.pay || 'Paga ✓'; }
+    else if (estado==='capped'){ el.classList.add('capped'); el.textContent = labels.capped || 'Tope alcanzado'; }
+    else { el.classList.add('no'); el.textContent = labels.no || 'No paga'; }
+  }
+  function setCard(card, estado){
+    card.classList.remove('pay','capped');
+    if (estado==='pay') card.classList.add('pay');
+    if (estado==='capped') card.classList.add('capped');
+  }
+
+  function recalc(){
+    const objIncorp = parseFloat($('objIncorp').value) || 0;
+    const pctIncorp = parseFloat($('pctIncorp').value)/100;
+    $('pctIncorpOut').textContent = $('pctIncorp').value + '%';
+
+    const objPed = parseFloat($('objPed').value) || 0;
+    const pctPed = parseFloat($('pctPed').value)/100;
+    $('pctPedOut').textContent = $('pctPed').value + '%';
+    const ventaLinea = parseFloat($('ventaLinea').value) || 0;
+
+    const capi = parseFloat($('capi').value) || 0;
+
+    const ri = calcIncorp(state.seg, objIncorp, pctIncorp);
+    $('nomIncorp').textContent = ri.nominal.toLocaleString('es-PE') + ' personas';
+    $('comIncorp').textContent = money(ri.comision);
+    setBadge($('badgeIncorp'), ri.estado, {pay:'Paga ✓', capped:'Tope 125% ✓', no:'No paga (mín. 95%)'});
+    setCard($('cardIncorp'), ri.estado);
+
+    const rp = calcPed(state.seg, state.nivel, objPed, pctPed, ventaLinea);
+    $('nomPed').textContent = rp.nominal.toLocaleString('es-PE') + ' pedidos';
+    $('comPed').textContent = money(rp.comision);
+    setBadge($('badgePed'), rp.estado, {pay:'Paga ✓', capped:'Paga ✓ (tarifa máxima)', no:'No paga (mín. 94.5%)'});
+    setCard($('cardPed'), rp.estado==='capped' ? 'pay' : rp.estado);
+
+    const rc = calcCapi(state.seg, state.nivel, capi, pctPed);
+    $('tagRango').textContent = 'Rango: ' + rc.rango;
+    $('tagPct').textContent = 'Usa % de Pedidos Totales: ' + $('pctPed').value + '%';
+    $('comCapi').textContent = money(rc.comision);
+    setBadge($('badgeCapi'), rc.estado, {pay:'Paga ✓ (monto fijo)', no:'No aplica (mín. 6 pedidos)'});
+    setCard($('cardCapi'), rc.estado);
+
+    const total = ri.comision + rp.comision + rc.comision;
+    $('rIncorp').textContent = money(ri.comision);
+    $('rPed').textContent = money(rp.comision);
+    $('rCapi').textContent = money(rc.comision);
+    $('rTotal').textContent = money(total);
+
+    state._last = {ri, rp, rc, total, objIncorp, pctIncorp, objPed, pctPed, ventaLinea, capi};
+  }
+
+  function selectSegmento(seg){
+    state.seg = seg;
+    document.querySelectorAll('#segPills button').forEach(b=>{
+      b.classList.toggle('active', b.dataset.seg === seg);
+    });
+  }
+
+  // segmento pills
+  document.getElementById('segPills').addEventListener('click', e=>{
+    const btn = e.target.closest('button[data-seg]');
+    if (!btn) return;
+    selectSegmento(btn.dataset.seg);
+    recalc();
+  });
+
+  $('zonaInput').addEventListener('input', e=>{
+    const v = e.target.value.trim();
+    const hint = $('zonaHint');
+    hint.classList.remove('found','notfound');
+    if (v === ''){
+      hint.textContent = 'Ingresa tu número de zona para autocompletar el segmento';
+      return;
+    }
+    const seg = ZONA_SEG[parseInt(v,10)];
+    if (seg){
+      selectSegmento(seg);
+      hint.textContent = '→ Segmento: ' + seg;
+      hint.classList.add('found');
+      recalc();
+    } else {
+      hint.textContent = 'Zona no reconocida — elige el segmento manualmente';
+      hint.classList.add('notfound');
+    }
+  });
+
+  $('nivel').addEventListener('change', e=>{ state.nivel = parseInt(e.target.value,10); recalc(); });
+
+  ['objIncorp','pctIncorp','objPed','pctPed','ventaLinea','capi'].forEach(id=>{
+    $(id).addEventListener('input', recalc);
+  });
+
+  // rules modal
+  $('rulesBtn').addEventListener('click', ()=> $('rulesModal').hidden = false);
+  $('closeRules').addEventListener('click', ()=> $('rulesModal').hidden = true);
+  $('rulesModal').addEventListener('click', e=>{ if (e.target.id==='rulesModal') e.target.hidden = true; });
+
+  // copy summary
+  $('copyBtn').addEventListener('click', ()=>{
+    const s = state._last;
+    const text = `📊 Simulador GZ — Plan Zonas 2026\n`+
+      `Segmento: ${state.seg} · Nivel ${state.nivel}\n\n`+
+      `Incorporación: ${$('pctIncorp').value}% → ${s.ri.nominal} personas → ${money(s.ri.comision)}\n`+
+      `Pedidos Totales: ${$('pctPed').value}% → ${s.rp.nominal} pedidos → ${money(s.rp.comision)}\n`+
+      `Capitalización: ${s.capi} pedidos → ${money(s.rc.comision)}\n\n`+
+      `💰 TOTAL ESTIMADO: ${money(s.total)}`;
+    const done = ()=>{
+      const orig = $('copyBtn').textContent;
+      $('copyBtn').textContent = 'Copiado ✓';
+      setTimeout(()=>{ $('copyBtn').textContent = orig; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  });
+  function fallbackCopy(text, done){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  recalc();
+})();
+</script>
+</body>
+</html>
